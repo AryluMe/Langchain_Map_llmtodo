@@ -1,0 +1,140 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>武汉街溜子（AI版）</title>
+    <meta name="backend-base" content="" />
+    <link rel="stylesheet" href="./styles.css" />
+    </head>
+<body>
+    <div class="app-shell">
+        <aside class="control-pane">
+            <header class="app-header">
+                <div>
+                    <h1>武汉街溜子（AI版）</h1>
+                    <p class="subtitle">AI 驱动的武汉扫街地图助手</p>
+                </div>
+                <div class="status-cluster">
+                    <span id="status-chip" class="status-chip status-loading">连接中…</span>
+                    <span id="status-detail" class="status-detail"></span>
+                </div>
+            </header>
+
+            <section class="card" id="query-card">
+                <form id="query-form" autocomplete="off">
+                    <div class="field">
+                        <label class="field-label" for="query">自然语言指令</label>
+                        <textarea id="query" placeholder="例如：今晚七点从汉街前往光谷天地，优先地铁"></textarea>
+                    </div>
+                    <div class="field-grid">
+                        <div class="field">
+                            <label class="field-label" for="origin">起点</label>
+                            <input id="origin" placeholder="默认从家出发" />
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="destination">终点</label>
+                            <input id="destination" placeholder="输入目的地或点击地图标记" />
+                        </div>
+                    </div>
+                    <div class="field-grid">
+                        <div class="field">
+                            <label class="field-label" for="preference">出行偏好</label>
+                            <select id="preference">
+                                <option value="auto">AI 自动推荐</option>
+                                <option value="fastest">尽快抵达</option>
+                                <option value="few_transfers">减少换乘</option>
+                                <option value="low_cost">节省费用</option>
+                                <option value="walk_less">少走路</option>
+                                <option value="drive">考虑驾车/打车</option>
+                                <option value="bike">骑行模式</option>
+                                <option value="weather_safe">避雨/防晒</option>
+                                <option value="scenic">顺路打卡</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="notes">补充备注</label>
+                            <input id="notes" placeholder="如：想顺路买咖啡或避免地铁一号线" />
+                        </div>
+                    </div>
+                    <div class="button-row">
+                        <button type="submit" class="primary">开始规划</button>
+                        <button type="button" class="secondary" id="refresh-btn">强制刷新</button>
+                        <button type="button" class="ghost" id="swap-btn">交换起终点</button>
+                        <button type="button" class="ghost" id="clear-btn">清空</button>
+                    </div>
+                </form>
+                <div class="hint-line">
+                    <span>示例</span>
+                    <button type="button" class="text-button" data-example="从家去武昌江滩的夜景路线">江滩夜景</button>
+                    <button type="button" class="text-button" data-example="明早八点到光谷天地，尽量避开拥堵">避开拥堵</button>
+                    <button type="button" class="text-button" data-example="下午从武汉大学出发去汉口火车站，需要地铁优先">校园出发</button>
+                </div>
+            </section>
+
+            <section class="card" id="ai-card">
+                <div class="card-header">
+                    <h2>AI 导航建议</h2>
+                    <span id="ai-source" class="caption"></span>
+                </div>
+                <div id="ai-stream" class="ai-stream">
+                    <div class="ai-placeholder">等待查询以生成武汉街溜子的专属出行建议。</div>
+                </div>
+            </section>
+
+            <section class="card" id="insights-card">
+                <div class="card-header">
+                    <h2>实时环境</h2>
+                </div>
+                <div class="insight-grid">
+                    <div class="insight-card insight-empty" id="weather-card">
+                        <div class="insight-title">天气</div>
+                        <div class="insight-value" id="weather-overview">--</div>
+                        <div class="insight-meta" id="weather-meta">等待更新</div>
+                    </div>
+                    <div class="insight-card insight-empty" id="traffic-card">
+                        <div class="insight-title">路况</div>
+                        <div class="insight-value" id="traffic-overview">--</div>
+                        <div class="insight-meta" id="traffic-meta">等待更新</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card" id="saved-card">
+                <div class="card-header">
+                    <h2>常用地点</h2>
+                    <div class="saved-controls">
+                        <button type="button" class="secondary small" id="save-place-btn">保存当前</button>
+                    </div>
+                </div>
+                <div class="saved-summary">已保存 <span id="saved-places-count">0</span> 处</div>
+                <div id="saved-places-list" class="saved-list">
+                    <div class="empty-placeholder">暂无常用地点，可通过“保存当前”快速收藏喜欢的街区。</div>
+                </div>
+            </section>
+
+            <section class="card" id="routes-card">
+                <div class="card-header">
+                    <h2>路线方案</h2>
+                    <span id="routes-summary" class="caption">等待查询</span>
+                </div>
+                <div id="routes-container" class="routes-container">
+                    <div class="empty-placeholder">输入目的地后，将展示公交、驾车、步行、骑行等多种路线方案。</div>
+                </div>
+            </section>
+        </aside>
+
+        <main class="map-pane">
+            <div id="map"></div>
+            <div class="map-overlay">
+                <strong>地图提示</strong>
+                <span id="map-hint">单击地图快速标记目的地</span>
+            </div>
+            <div id="map-toast" class="map-toast"></div>
+        </main>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <script src="./app.js"></script>
+</body>
+</html>
